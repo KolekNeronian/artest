@@ -1,4 +1,4 @@
-// --- AR Module for Plane Detection and 3D Model Placement ---
+// --- AR Module for Plane Detection and 3D Model Placement (WebXR) ---
 
 let scene = null;
 let camera = null;
@@ -10,7 +10,32 @@ let hitTestSourceRequested = false;
 let cube = null;
 let arSession = null;
 let animationFrameId = null;
-let isARSessionActive = false;
+let arActive = false;
+
+// Check and request camera permission explicitly
+async function requestCameraPermission() {
+    // Check if Permissions API is available
+    if (navigator.permissions && navigator.permissions.query) {
+        try {
+            const permissionStatus = await navigator.permissions.query({ name: 'camera' });
+            
+            if (permissionStatus.state === 'granted') {
+                return true;
+            } else if (permissionStatus.state === 'prompt') {
+                // Permission not yet asked, will prompt when getUserMedia is called
+                return true;
+            } else if (permissionStatus.state === 'denied') {
+                throw new Error('Camera permission was denied. Please enable it in your browser settings.');
+            }
+        } catch (e) {
+            // Permissions API might not support 'camera' name, fall through
+            console.log('Permissions API check failed, will try direct access:', e);
+        }
+    }
+    
+    // If Permissions API not available, try direct access (will prompt)
+    return true;
+}
 
 // Check if WebXR is supported
 export function isWebXRSupported() {
@@ -28,7 +53,21 @@ export async function isARSupported() {
         throw new Error('AR requires HTTPS connection. Please use an HTTPS URL.');
     }
     
+    // Request camera permission first
+    try {
+        await requestCameraPermission();
+    } catch (error) {
+        throw error; // Re-throw permission errors
+    }
+    
     if (!isWebXRSupported()) {
+        const userAgent = navigator.userAgent;
+        const isIOS = /iPhone|iPad|iPod/i.test(userAgent);
+        const isSafari = /Safari/i.test(userAgent) && !/Chrome/i.test(userAgent);
+        
+        if (isIOS && isSafari) {
+            throw new Error('WebXR is not available. Make sure you are using iOS 15+ and Safari browser. WebXR support on iOS is limited.');
+        }
         throw new Error('WebXR is not supported in this browser. Try Chrome on Android or Safari on iOS 15+.');
     }
     
@@ -37,6 +76,12 @@ export async function isARSupported() {
         if (!supported) {
             // Check what modes are supported
             const vrSupported = await navigator.xr.isSessionSupported('immersive-vr');
+            const userAgent = navigator.userAgent;
+            const isIOS = /iPhone|iPad|iPod/i.test(userAgent);
+            
+            if (isIOS) {
+                throw new Error('AR mode not supported on this iOS version. WebXR AR requires iOS 15+ and may have limited support. Try using Safari on a newer iOS version.');
+            }
             throw new Error('AR mode not supported. Your browser may only support VR mode. Try Chrome on Android or Safari on iOS.');
         }
         return true;
@@ -56,6 +101,23 @@ export async function initializeAR(containerElement) {
 
     // Check AR support (will throw detailed error if not supported)
     await isARSupported();
+
+    // Update status to show we're requesting permission
+    const statusDiv = document.getElementById('ar-status');
+    if (statusDiv) {
+        statusDiv.innerHTML = `
+            <div class="text-center px-6">
+                <div class="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="camera" class="w-8 h-8 text-blue-400 animate-pulse"></i>
+                </div>
+                <p class="text-white text-sm mb-2">Requesting Camera Access</p>
+                <p class="text-gray-400 text-xs">Please allow camera permission when prompted</p>
+            </div>
+        `;
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+    }
 
     // Create Three.js scene
     scene = new THREE.Scene();
@@ -96,10 +158,10 @@ export async function initializeAR(containerElement) {
     try {
         const sessionInit = {
             requiredFeatures: ['hit-test'],
-            optionalFeatures: ['dom-overlay']
+            optionalFeatures: ['dom-overlay', 'local-floor', 'bounded-floor']
         };
         
-        // Try to add dom-overlay if supported
+        // Try to add dom-overlay if supported (helps with iOS)
         try {
             sessionInit.domOverlay = { root: containerElement.parentElement || document.body };
         } catch (e) {
@@ -109,7 +171,7 @@ export async function initializeAR(containerElement) {
         arSession = await navigator.xr.requestSession('immersive-ar', sessionInit);
         
         await renderer.xr.setSession(arSession);
-        isARSessionActive = true;
+        arActive = true;
         
         // Start animation loop
         renderer.setAnimationLoop(onAnimationFrame);
@@ -120,7 +182,15 @@ export async function initializeAR(containerElement) {
         return true;
     } catch (error) {
         console.error('Failed to start AR session:', error);
-        throw error;
+        
+        // Provide specific error messages
+        if (error.message && error.message.includes('hit-test')) {
+            throw new Error('Hit-test feature not available. Your device may not support plane detection. Try a different device or browser.');
+        } else if (error.message && error.message.includes('permission')) {
+            throw new Error('Camera permission required. Please allow camera access and try again.');
+        } else {
+            throw new Error('Failed to start AR session: ' + (error.message || 'Unknown error. Make sure your device supports WebXR AR.'));
+        }
     }
 }
 
@@ -210,6 +280,8 @@ function createCube(transform) {
     // Remove existing cube if any
     if (cube) {
         scene.remove(cube);
+        cube.geometry.dispose();
+        cube.material.dispose();
     }
     
     // Create cube geometry
@@ -233,6 +305,8 @@ function createCube(transform) {
 
 // Cleanup AR session
 export function cleanupAR() {
+    arActive = false;
+    
     if (animationFrameId) {
         cancelAnimationFrame(animationFrameId);
         animationFrameId = null;
@@ -246,7 +320,6 @@ export function cleanupAR() {
     if (renderer) {
         renderer.setAnimationLoop(null);
         renderer.dispose();
-        renderer = null;
     }
     
     // Clean up Three.js objects
@@ -264,13 +337,22 @@ export function cleanupAR() {
         scene = null;
     }
     
+    // Remove canvas
+    if (renderer && renderer.domElement && renderer.domElement.parentNode) {
+        renderer.domElement.parentNode.removeChild(renderer.domElement);
+    }
+    
+    if (renderer) {
+        renderer.dispose();
+        renderer = null;
+    }
+    
     camera = null;
     controller = null;
     reticle = null;
     cube = null;
     hitTestSource = null;
     hitTestSourceRequested = false;
-    isARSessionActive = false;
 }
 
 // Handle session end
@@ -279,8 +361,8 @@ function onSessionEnd() {
 }
 
 // Get AR status
-export function isARActive() {
-    return isARSessionActive;
+export function getARStatus() {
+    return arActive;
 }
 
 // Remove cube (for reset functionality)
@@ -292,4 +374,3 @@ export function removeCube() {
         cube = null;
     }
 }
-

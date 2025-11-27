@@ -126,14 +126,15 @@ async function initializeARView() {
     if (!container) return;
     
     try {
-        // Check AR support
-        const supported = await isARSupported();
-        if (!supported) {
-            showARError('WebXR AR is not supported in this browser. Please use Chrome on Android or Safari on iOS.');
+        // Check AR support (WebXR)
+        try {
+            await isARSupported();
+        } catch (error) {
+            showARError(error.message || 'WebXR AR is not supported. Please use a compatible browser.');
             return;
         }
         
-        // Initialize AR
+        // Initialize AR (this will request camera permission)
         await initializeAR(container);
         
         // Hide loading, show instructions
@@ -142,7 +143,16 @@ async function initializeARView() {
         
     } catch (error) {
         console.error('AR initialization error:', error);
-        showARError(error.message || 'Failed to initialize AR. Please check camera permissions and try again.');
+        
+        // Show specific error message with helpful instructions
+        let errorMessage = error.message || 'Failed to initialize AR.';
+        
+        // Add helpful instructions for permission errors
+        if (error.message && error.message.includes('permission')) {
+            errorMessage += '\n\nOn iOS: Settings → Safari → Camera → Allow\nOn Android: Chrome → Settings → Site Settings → Camera → Allow';
+        }
+        
+        showARError(errorMessage);
     }
 }
 
@@ -157,33 +167,25 @@ function showARError(message) {
         const isChrome = /Chrome/i.test(userAgent) && !/Edge/i.test(userAgent);
         const isSafari = /Safari/i.test(userAgent) && !/Chrome/i.test(userAgent);
         
-        let browserInfo = '';
-        if (isAndroid && !isChrome) {
-            browserInfo = '<p class="text-yellow-400 text-xs mt-2">You are on Android. Please use Chrome browser for AR support.</p>';
-        } else if (isIOS && !isSafari) {
-            browserInfo = '<p class="text-yellow-400 text-xs mt-2">You are on iOS. Please use Safari browser for AR support.</p>';
-        } else if (isIOS) {
-            browserInfo = '<p class="text-yellow-400 text-xs mt-2">Make sure you are using iOS 15+ and Safari browser.</p>';
-        }
-        
-        const needsHTTPS = !isHTTPS ? '<p class="text-yellow-400 text-xs mt-2">⚠️ AR requires HTTPS connection. Your current URL is: ' + window.location.protocol + '//' + window.location.host + '</p>' : '';
-        
         statusDiv.innerHTML = `
             <div class="text-center px-6">
                 <div class="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
                     <i data-lucide="alert-circle" class="w-8 h-8 text-red-400"></i>
                 </div>
                 <p class="text-white text-sm mb-2 font-semibold">AR Not Available</p>
-                <p class="text-gray-300 text-xs mb-3">${message}</p>
-                ${needsHTTPS}
-                ${browserInfo}
+                <p class="text-gray-300 text-xs mb-2">${message.split('\n')[0]}</p>
+                ${message.includes('\n') ? '<p class="text-gray-400 text-xs mb-3">' + message.split('\n').slice(1).join('<br>') + '</p>' : ''}
+                ${!isHTTPS ? '<p class="text-yellow-400 text-xs mt-2">⚠️ WebXR AR requires HTTPS connection</p>' : ''}
+                ${isIOS && !isSafari ? '<p class="text-yellow-400 text-xs mt-2">⚠️ On iOS, use Safari browser (not Chrome)</p>' : ''}
+                ${isIOS && isSafari ? '<p class="text-yellow-400 text-xs mt-2">⚠️ Make sure you are using iOS 15+</p>' : ''}
                 <div class="mt-4 p-3 glass-spatial rounded-xl text-left">
-                    <p class="text-white text-xs font-semibold mb-2">Requirements:</p>
+                    <p class="text-white text-xs font-semibold mb-2">WebXR AR Requirements:</p>
                     <ul class="text-gray-400 text-xs space-y-1">
                         <li>• HTTPS connection (or localhost)</li>
                         <li>• Chrome on Android (recommended)</li>
-                        <li>• Safari on iOS 15+</li>
+                        <li>• Safari on iOS 15+ (limited support)</li>
                         <li>• Camera permissions enabled</li>
+                        <li>• Device with AR capabilities</li>
                     </ul>
                 </div>
                 <button onclick="window.router('home')" class="mt-4 px-4 py-2 glass-spatial rounded-full text-white text-sm btn-active">
