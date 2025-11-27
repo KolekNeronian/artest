@@ -151,17 +151,41 @@ function showARError(message) {
     const statusDiv = document.getElementById('ar-status');
     if (statusDiv) {
         const isHTTPS = window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-        const needsHTTPS = !isHTTPS ? '<p class="text-yellow-400 text-xs mt-2">Note: AR requires HTTPS connection</p>' : '';
+        const userAgent = navigator.userAgent;
+        const isAndroid = /Android/i.test(userAgent);
+        const isIOS = /iPhone|iPad|iPod/i.test(userAgent);
+        const isChrome = /Chrome/i.test(userAgent) && !/Edge/i.test(userAgent);
+        const isSafari = /Safari/i.test(userAgent) && !/Chrome/i.test(userAgent);
+        
+        let browserInfo = '';
+        if (isAndroid && !isChrome) {
+            browserInfo = '<p class="text-yellow-400 text-xs mt-2">You are on Android. Please use Chrome browser for AR support.</p>';
+        } else if (isIOS && !isSafari) {
+            browserInfo = '<p class="text-yellow-400 text-xs mt-2">You are on iOS. Please use Safari browser for AR support.</p>';
+        } else if (isIOS) {
+            browserInfo = '<p class="text-yellow-400 text-xs mt-2">Make sure you are using iOS 15+ and Safari browser.</p>';
+        }
+        
+        const needsHTTPS = !isHTTPS ? '<p class="text-yellow-400 text-xs mt-2">⚠️ AR requires HTTPS connection. Your current URL is: ' + window.location.protocol + '//' + window.location.host + '</p>' : '';
         
         statusDiv.innerHTML = `
             <div class="text-center px-6">
                 <div class="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
                     <i data-lucide="alert-circle" class="w-8 h-8 text-red-400"></i>
                 </div>
-                <p class="text-white text-sm mb-2">AR Not Available</p>
-                <p class="text-gray-400 text-xs">${message}</p>
+                <p class="text-white text-sm mb-2 font-semibold">AR Not Available</p>
+                <p class="text-gray-300 text-xs mb-3">${message}</p>
                 ${needsHTTPS}
-                <p class="text-gray-500 text-xs mt-4">Supported browsers: Chrome on Android, Safari on iOS 15+</p>
+                ${browserInfo}
+                <div class="mt-4 p-3 glass-spatial rounded-xl text-left">
+                    <p class="text-white text-xs font-semibold mb-2">Requirements:</p>
+                    <ul class="text-gray-400 text-xs space-y-1">
+                        <li>• HTTPS connection (or localhost)</li>
+                        <li>• Chrome on Android (recommended)</li>
+                        <li>• Safari on iOS 15+</li>
+                        <li>• Camera permissions enabled</li>
+                    </ul>
+                </div>
                 <button onclick="window.router('home')" class="mt-4 px-4 py-2 glass-spatial rounded-full text-white text-sm btn-active">
                     Go Back
                 </button>

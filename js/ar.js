@@ -17,15 +17,34 @@ export function isWebXRSupported() {
     return 'xr' in navigator && navigator.xr && navigator.xr.isSessionSupported;
 }
 
-// Check if AR is supported
+// Check if AR is supported with detailed error info
 export async function isARSupported() {
-    if (!isWebXRSupported()) {
-        return false;
+    // Check if running on HTTPS or localhost
+    const isSecure = window.location.protocol === 'https:' || 
+                     window.location.hostname === 'localhost' || 
+                     window.location.hostname === '127.0.0.1';
+    
+    if (!isSecure) {
+        throw new Error('AR requires HTTPS connection. Please use an HTTPS URL.');
     }
+    
+    if (!isWebXRSupported()) {
+        throw new Error('WebXR is not supported in this browser. Try Chrome on Android or Safari on iOS 15+.');
+    }
+    
     try {
-        return await navigator.xr.isSessionSupported('immersive-ar');
+        const supported = await navigator.xr.isSessionSupported('immersive-ar');
+        if (!supported) {
+            // Check what modes are supported
+            const vrSupported = await navigator.xr.isSessionSupported('immersive-vr');
+            throw new Error('AR mode not supported. Your browser may only support VR mode. Try Chrome on Android or Safari on iOS.');
+        }
+        return true;
     } catch (e) {
-        return false;
+        if (e.message) {
+            throw e; // Re-throw our custom errors
+        }
+        throw new Error('AR session check failed. Make sure you\'re using a compatible browser with camera permissions enabled.');
     }
 }
 
@@ -35,11 +54,8 @@ export async function initializeAR(containerElement) {
         throw new Error('Container element is required');
     }
 
-    // Check AR support
-    const supported = await isARSupported();
-    if (!supported) {
-        throw new Error('WebXR AR is not supported in this browser. Please use a compatible browser like Chrome on Android or Safari on iOS.');
-    }
+    // Check AR support (will throw detailed error if not supported)
+    await isARSupported();
 
     // Create Three.js scene
     scene = new THREE.Scene();
