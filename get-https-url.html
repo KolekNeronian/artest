@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>HTTPS Tunnel Status</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #1a1a1a;
+            color: #fff;
+        }
+        .status {
+            background: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .url {
+            background: #0a84ff;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            word-break: break-all;
+            font-family: monospace;
+            margin: 10px 0;
+        }
+        button {
+            background: #0a84ff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔒 HTTPS Tunnel Setup</h1>
+    
+    <div class="status">
+        <h2>Option 1: ngrok (Recommended)</h2>
+        <p>1. Open a new terminal and run:</p>
+        <div class="url">npx @ngrok/ngrok@latest http 8000</div>
+        <p>2. Open <a href="http://localhost:4040" target="_blank" style="color: #0a84ff;">http://localhost:4040</a> to see your HTTPS URL</p>
+        <p>3. Copy the HTTPS URL from the "Forwarding" section</p>
+    </div>
+    
+    <div class="status">
+        <h2>Option 2: Cloudflare Tunnel</h2>
+        <p>Run this command:</p>
+        <div class="url">npx cloudflared tunnel --url http://localhost:8000</div>
+        <p>The HTTPS URL will be displayed in the terminal output</p>
+    </div>
+    
+    <div class="status">
+        <h2>Option 3: localhost.run</h2>
+        <p>Run this command (requires SSH):</p>
+        <div class="url">ssh -R 80:localhost:8000 serveo.net</div>
+        <p>The HTTPS URL will be displayed in the terminal</p>
+    </div>
+    
+    <div class="status">
+        <h2>📱 Once you have the HTTPS URL:</h2>
+        <p>1. Open it on your phone's browser</p>
+        <p>2. Navigate to a process and start AR</p>
+        <p>3. Allow camera permissions when prompted</p>
+        <p>4. Move your phone to detect surfaces and tap to place the cube!</p>
+    </div>
+    
+    <button onclick="window.location.href='http://localhost:4040'">Open ngrok Dashboard</button>
+</body>
+</html>
+

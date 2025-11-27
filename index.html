@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lumina AR Guide Pro</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Three.js for 3D rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- WebXR Polyfill (for better browser support) -->
+    <script src="https://cdn.jsdelivr.net/npm/webxr-polyfill@latest/build/webxr-polyfill.js"></script>
+
+    <!-- Font: Inter (Clean, Professional, Apple-like) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-black">
+
+    <div id="app-wrapper">
+        <div class="ambient-mesh"></div>
+
+        <!-- Main Content -->
+        <div id="main-content" class="h-full w-full relative overflow-hidden z-10">
+            <!-- Injected via JS -->
+        </div>
+
+        <!-- Navigation Bar (Hidden on Server Select & AR View) -->
+        <div id="main-nav-container" class="absolute bottom-8 w-full z-50 px-6 transition-transform duration-500 translate-y-[150%]">
+            <nav class="glass-spatial rounded-full h-16 flex items-center justify-between px-8 mx-auto max-w-[320px]">
+                <button onclick="window.router('home')" class="p-3 opacity-60 hover:opacity-100 transition-opacity btn-active" id="nav-home">
+                    <i data-lucide="folder" class="w-6 h-6"></i>
+                </button>
+                
+                <!-- Demo Scan Button -->
+                <button onclick="window.quickScan()" class="p-3 opacity-60 hover:opacity-100 transition-opacity btn-active" id="nav-scan">
+                    <i data-lucide="scan-line" class="w-6 h-6"></i>
+                </button>
+
+                <button onclick="window.router('settings')" class="p-3 opacity-60 hover:opacity-100 transition-opacity btn-active" id="nav-settings">
+                    <i data-lucide="settings-2" class="w-6 h-6"></i>
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main App Module -->
+    <script type="module" src="js/app.js"></script>
+
+</body>
+</html>

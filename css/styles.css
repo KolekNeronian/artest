@@ -1,0 +1,174 @@
+:root {
+    /* Apple Vision Pro Style Glass Variables */
+    --glass-material: rgba(30, 30, 35, 0.70);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-highlight: rgba(255, 255, 255, 0.08);
+    --active-blue: #0A84FF;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: #000;
+    color: #F5F5F7;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* --- Sophisticated Background --- */
+.ambient-mesh {
+    position: absolute;
+    inset: 0;
+    background: 
+        radial-gradient(circle at 10% 20%, rgba(40, 40, 50, 1) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(20, 20, 25, 1) 0%, transparent 40%),
+        linear-gradient(180deg, #050505 0%, #121212 100%);
+    z-index: 0;
+}
+
+/* --- "Spatial" Glass Material --- */
+.glass-spatial {
+    background: var(--glass-material);
+    backdrop-filter: blur(40px) saturate(110%);
+    -webkit-backdrop-filter: blur(40px) saturate(110%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 
+        0 4px 24px -1px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 0 var(--glass-highlight);
+    transition: transform 0.2s ease, background 0.2s ease, height 0.3s ease;
+}
+
+.btn-active:active {
+    transform: scale(0.96);
+}
+
+/* --- Clean Lists --- */
+.list-row {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.list-row:last-child { border-bottom: none; }
+
+/* --- AR HUD Markers --- */
+.hud-dot {
+    width: 8px; height: 8px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.3);
+    animation: pulse-subtle 2s infinite;
+}
+
+.hud-line {
+    position: absolute;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.8);
+    transform-origin: left center;
+    width: 40px;
+}
+
+.hud-label {
+    background: rgba(10, 10, 10, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: white;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* --- Animations --- */
+@keyframes pulse-subtle {
+    0% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1); }
+    50% { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.3); }
+    100% { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1); }
+}
+
+.fade-enter { animation: fadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; transform: translateY(10px); }
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+/* Expandable Text Transition */
+.expand-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+    opacity: 0;
+}
+.expand-content.open {
+    max-height: 300px; /* Reasonable max height for mobile */
+    opacity: 1;
+}
+
+/* Mobile-specific adjustments */
+@media (max-width: 640px) {
+    .expand-content.open {
+        max-height: 200px;
+    }
+}
+
+/* --- Utilities --- */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* --- App Container --- */
+#app-wrapper {
+    width: 100%; 
+    height: 100vh; 
+    position: relative;
+    background: #000; 
+    overflow: hidden;
+}
+
+/* AR Canvas Styles */
+.ar-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    touch-action: none;
+}
+
+#ar-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+#ar-status {
+    z-index: 50;
+}
+
+#ar-instructions {
+    z-index: 25;
+}
+
+/* Mobile-specific fixes */
+@media (max-width: 640px) {
+    /* Ensure proper spacing for AR view */
+    #main-content {
+        overflow-x: hidden;
+    }
+    
+    /* Prevent text overflow */
+    .truncate {
+        max-width: 100%;
+    }
+    
+    /* Better touch targets */
+    button {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    
+    /* Ensure navigation doesn't overlap */
+    #main-nav-container {
+        padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+}
+
